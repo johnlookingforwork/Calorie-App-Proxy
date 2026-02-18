@@ -1,12 +1,17 @@
 // api/proxy.js
 export default async function handler(req, res) {
-  // 1. Only allow POST requests
+  // 1. Check for the App Secret in the headers
+  const incomingSecret = req.headers['x-app-secret'];
+
+  if (!incomingSecret || incomingSecret !== process.env.APP_SECRET) {
+    return res.status(401).json({ error: 'Unauthorized: Invalid App Secret' });
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    // 2. Forward the request to OpenAI
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -17,10 +22,8 @@ export default async function handler(req, res) {
     });
 
     const data = await response.json();
-    
-    // 3. Return OpenAI's response back to your iOS app
     res.status(response.status).json(data);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to proxy request' });
+    res.status(500).json({ error: 'Proxy error' });
   }
 }
